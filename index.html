@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой бюджет</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Бюджет">
+<meta name="theme-color" content="#0e1020">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+
+<style>
+:root{--bg:#0e1020;--panel:#171a33;--field:#252a52;--text:#f4f5ff;--mute:#a4a9d6;--inc:#16a34a;--exp:#e11d48;--gold:#ffd166}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{margin:0;font-size:22px}
+.menu-btn{background:var(--gold);color:#241a00;border:0;border-radius:14px;padding:12px 18px;font:700 16px system-ui,sans-serif}
+.card{border-radius:24px;padding:22px;margin-bottom:14px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card .l{font-size:15px;opacity:.9;font-weight:600}
+.card .v{font-size:38px;font-weight:800;margin-top:6px;overflow-wrap:anywhere}
+#c-bal{background:linear-gradient(135deg,#4338ca,#7c3aed)}
+#c-spent{background:linear-gradient(135deg,#ea580c,#db2777)}
+#c-day{background:linear-gradient(135deg,#047857,#0d9488);padding:30px 22px}
+#c-day .v{font-size:56px}
+#c-day.bad{background:linear-gradient(135deg,#9f1239,#e11d48)}
+#menu{display:none;position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:5}
+#menu.open{display:block}
+#menu .in{max-width:480px;margin:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+section{background:var(--panel);border-radius:20px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 12px;font-size:17px;color:var(--gold)}
+.back{background:var(--field);color:var(--text);border:0;border-radius:12px;padding:10px 16px;font:600 16px system-ui,sans-serif;margin-bottom:14px}
+input{width:100%;font:inherit;background:var(--field);color:var(--text);border:2px solid transparent;border-radius:12px;padding:13px;margin-bottom:10px;color-scheme:dark}
+input:focus{outline:0;border-color:var(--gold)}
+.row{display:flex;gap:10px}
+.row button{flex:1;border:0;border-radius:12px;padding:14px;font:700 16px system-ui,sans-serif;color:#fff}
+#inc{background:var(--inc)}#exp{background:var(--exp)}
+.err{color:#ff8fa3;min-height:20px;font-size:14px}
+.stat{display:flex;justify-content:space-between;padding:6px 0}
+.pos{color:#4ade80}.neg{color:#ff8fa3}
+ul{margin:0;padding:0}li{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--field)}
+li span{flex:1;overflow-wrap:anywhere}li small{color:var(--mute)}
+li button{background:var(--field);color:var(--mute);border:0;border-radius:10px;padding:8px 10px;font:inherit}
+.empty{color:var(--mute)}
+.gold{color:var(--gold)}
+.bar{height:14px;background:var(--field);border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fde047);border-radius:8px}
+.big{font-size:30px;font-weight:800;color:var(--gold);margin-bottom:10px}
+.need{background:var(--field);border-radius:14px;padding:12px;margin:10px 0}
+.need b{color:var(--gold)}
+.row2{display:flex;gap:10px;margin-top:4px}
+.row2 button{flex:1;border:0;border-radius:12px;padding:14px;font:700 16px system-ui,sans-serif;color:#fff}
+#pin{background:#7c3aed}#pout{background:#475569}#gsave{background:#0d9488}#gdel{background:#475569}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Мой бюджет</h1><button class="menu-btn" id="open">☰ Меню</button></header>
+<div class="card" id="c-bal"><div class="l">Текущий баланс</div><div class="v" id="bal">0</div></div>
+<div class="card" id="c-spent"><div class="l">Потрачено сегодня</div><div class="v" id="spent">0</div></div>
+<div class="card" id="c-day"><div class="l">Ещё можно потратить сегодня</div><div class="v" id="day">0</div></div>
+</main>
+
+<div id="menu"><div class="in">
+<button class="back" id="close">← Назад</button>
+<section>
+<h2>Новая запись</h2>
+<input id="sum" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма" aria-label="Сумма">
+<input id="note" placeholder="На что / откуда" aria-label="Комментарий">
+<div class="row"><button id="inc">+ Доход</button><button id="exp">− Расход</button></div>
+<div class="err" id="err"></div>
+</section>
+<section>
+<h2>🐷 Копилка</h2>
+<div class="big" id="pig">0</div>
+<div class="empty">Эти деньги отложены и не входят в баланс и дневной лимит.</div>
+<input id="psum" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма" aria-label="Сумма для копилки" style="margin-top:10px">
+<div class="row2"><button id="pin">В копилку</button><button id="pout">Из копилки</button></div>
+<div class="err" id="perr"></div>
+</section>
+<section>
+<h2>🎯 Цель</h2>
+<div id="ginfo" style="display:none">
+<div id="gprog"></div>
+<div class="bar"><i id="gbar"></i></div>
+<div class="need" id="gneed"></div>
+</div>
+<input id="gname" placeholder="На что копим" aria-label="Название цели">
+<input id="gsum" type="number" inputmode="decimal" min="0" step="any" placeholder="Сколько нужно накопить" aria-label="Сумма цели">
+<label class="empty">Накопить до<input type="date" id="gdate"></label>
+<div class="row2"><button id="gsave">Сохранить цель</button><button id="gdel">Удалить</button></div>
+<div class="err" id="gerr"></div>
+<div class="empty">Накопленное считается по копилке.</div>
+</section>
+<section>
+<h2>Бюджет</h2>
+<label class="empty">Деньги должны дожить до<input type="date" id="end"></label>
+<div class="stat"><span>Дней осталось</span><b id="days">0</b></div>
+<div class="stat"><span>Доходы всего</span><b class="pos" id="tin">0</b></div>
+<div class="stat"><span>Расходы всего</span><b class="neg" id="tout">0</b></div>
+</section>
+<section><h2>История</h2><ul id="list"></ul></section>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let items=[];try{items=JSON.parse(get('items'))||[]}catch(e){}
+const now=new Date();
+let end=get('end');
+if(!end||end<iso(now))end=iso(new Date(now.getFullYear(),now.getMonth()+1,0));
+$('end').value=end;
+$('end').onchange=e=>{end=e.target.value||end;put('end',end);draw()};
+function draw(){
+  const today=iso(new Date());
+  if(end<today){end=today;$('end').value=end}
+  let before=0,spent=0,total=0,tin=0,tout=0,pig=0;
+  for(const i of items){
+    if(i.k==='pig'){pig+=i.v;continue}
+    total+=i.v;if(i.v>0)tin+=i.v;else tout-=i.v;
+    if(i.d===today&&i.v<0)spent-=i.v;else before+=i.v;
+  }
+  total-=pig;before-=pig;
+  const days=Math.max(1,Math.round((Date.parse(end)-Date.parse(today))/864e5)+1);
+  const left=Math.floor(before/days-spent);
+  $('bal').textContent=fmt(total);$('spent').textContent=fmt(spent);$('day').textContent=fmt(left);
+  $('c-day').className='card'+(left<0?' bad':'');
+  $('pig').textContent=fmt(pig);drawGoal(pig,today);$('days').textContent=days;$('tin').textContent=fmt(tin);$('tout').textContent=fmt(tout);
+  $('list').textContent='';
+  if(!items.length){const p=document.createElement('li');p.className='empty';p.textContent='Записей пока нет';$('list').append(p)}
+  for(const i of [...items].sort((a,b)=>b.t-a.t)){
+    const li=document.createElement('li'),s=document.createElement('span'),sm=document.createElement('small'),b=document.createElement('b'),x=document.createElement('button');
+    s.textContent=i.k==='pig'?(i.v>0?'🐷 В копилку':'🐷 Из копилки'):(i.n||(i.v>0?'Доход':'Расход'));
+    sm.textContent=' · '+i.d.slice(8)+'.'+i.d.slice(5,7);s.append(sm);
+    b.textContent=(i.v>0?'+':'')+fmt(i.v);b.className=i.k==='pig'?'gold':(i.v>0?'pos':'neg');
+    x.textContent='✕';x.setAttribute('aria-label','Удалить');
+    x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Удалить?';return}items=items.filter(q=>q.id!==i.id);save()};
+    li.append(s,b,x);$('list').append(li);
+  }
+}
+const save=()=>{put('items',JSON.stringify(items));draw()};
+function add(sign){
+  const v=Math.abs(parseFloat($('sum').value));
+  if(!v){$('err').textContent='Введите сумму';return}
+  $('err').textContent='';
+  items.push({id:'e'+Date.now(),v:v*sign,n:$('note').value.trim(),d:iso(new Date()),t:Date.now()});
+  $('sum').value=$('note').value='';save();
+}
+function balance(){let t=0;for(const i of items)t+=i.k==='pig'?-i.v:i.v;return t}
+function pigTotal(){let t=0;for(const i of items)if(i.k==='pig')t+=i.v;return t}
+function movePig(sign){
+  const v=Math.abs(parseFloat($('psum').value));
+  if(!v){$('perr').textContent='Введите сумму';return}
+  if(sign>0&&v>balance()){$('perr').textContent='На балансе недостаточно денег';return}
+  if(sign<0&&v>pigTotal()){$('perr').textContent='В копилке столько нет';return}
+  $('perr').textContent='';
+  items.push({id:'p'+Date.now(),k:'pig',v:v*sign,d:iso(new Date()),t:Date.now()});
+  $('psum').value='';save();
+}
+$('pin').onclick=()=>movePig(1);$('pout').onclick=()=>movePig(-1);
+let goal=null;try{goal=JSON.parse(get('goal'))}catch(e){}
+if(goal){$('gname').value=goal.n||'';$('gsum').value=goal.a;$('gdate').value=goal.d}
+function drawGoal(pig,today){
+  $('ginfo').style.display=goal?'block':'none';
+  if(!goal)return;
+  const need=Math.max(0,goal.a-pig),pct=Math.min(100,Math.round(pig/goal.a*100));
+  $('gprog').textContent=(goal.n||'Цель')+': накоплено '+fmt(pig)+' из '+fmt(goal.a)+' ('+pct+'%)';
+  $('gbar').style.width=pct+'%';
+  const box=$('gneed');box.textContent='';
+  const line=t=>{const d=document.createElement('div');d.textContent=t;box.append(d);return d};
+  if(need<=0){line('🎉 Цель достигнута!');return}
+  const days=Math.round((Date.parse(goal.d)-Date.parse(today))/864e5)+1;
+  if(days<1){line('Срок вышел. Не хватает '+fmt(need)+'. Измените срок цели.');return}
+  const day=Math.ceil(need/days*100)/100,week=Math.min(need,Math.ceil(need*7/days*100)/100);
+  line('Не хватает: '+fmt(need)+', дней: '+days);
+  const a=line('Откладывать минимум: ');const b1=document.createElement('b');b1.textContent=fmt(day)+' в день';a.append(b1);
+  const c=line('или ');const b2=document.createElement('b');b2.textContent=fmt(week)+' в неделю';c.append(b2);
+}
+$('gsave').onclick=()=>{
+  const a=parseFloat($('gsum').value),d=$('gdate').value;
+  if(!(a>0)){$('gerr').textContent='Введите сумму цели';return}
+  if(!d||d<iso(new Date())){$('gerr').textContent='Выберите дату в будущем';return}
+  $('gerr').textContent='';
+  goal={n:$('gname').value.trim(),a,d};put('goal',JSON.stringify(goal));draw();
+};
+$('gdel').onclick=()=>{
+  if($('gdel').textContent!=='Удалить'){goal=null;put('goal','');$('gname').value=$('gsum').value=$('gdate').value='';$('gdel').textContent='Удалить';draw();return}
+  if(goal)$('gdel').textContent='Точно удалить?';
+};
+$('inc').onclick=()=>add(1);$('exp').onclick=()=>add(-1);
+const sync=()=>{$('menu').className=location.hash==='#menu'?'open':'';if(location.hash==='#menu')$('menu').scrollTop=0};
+$('open').onclick=()=>{location.hash='menu'};
+$('close').onclick=()=>{if(location.hash==='#menu')history.back()};
+window.addEventListener('hashchange',sync);
+document.addEventListener('visibilitychange',draw);
+setInterval(draw,6e4);
+sync();draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
